@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "maximum_message_bytes": 65536,
+  "tensors": [
+    {
+      "name": "layer.weight",
+      "shape": [
+        "*",
+        2
+      ],
+      "data_type": "F32",
+      "maximum_bytes": 1024
+    },
+    {
+      "name": "layer.bias",
+      "shape": [
+        2
+      ],
+      "data_type": "F32",
+      "maximum_bytes": 8
+    }
+  ],
+  "allowed_metadata": {
+    "format": 2
+  },
+  "protobuf_descriptor": {
+    "tensor_field": 1,
+    "name_field": 1,
+    "data_type_field": 2,
+    "shape_field": 3,
+    "data_field": 4,
+    "data_type_names": {
+      "float32": "F32"
+    },
+    "data_encoding": "raw",
+    "allowed_fields": {
+      "2": 8
+    }
+  }
+}

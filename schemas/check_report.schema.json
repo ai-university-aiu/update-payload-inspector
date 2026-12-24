@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "update_payload_inspector check report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "report_version",
+    "tool",
+    "verdict",
+    "messages_checked",
+    "violations",
+    "violations_omitted",
+    "unreadable",
+    "loose_rules",
+    "limitation"
+  ],
+  "properties": {
+    "report_version": {
+      "const": 1
+    },
+    "tool": {
+      "const": "update_payload_inspector"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail",
+        "unreadable"
+      ]
+    },
+    "messages_checked": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message",
+          "rule",
+          "item",
+          "detail"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "undeclared_tensor",
+              "missing_tensor",
+              "wrong_data_type",
+              "wrong_shape",
+              "tensor_too_large",
+              "message_too_large",
+              "non_tensor_content"
+            ]
+          },
+          "item": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "violations_omitted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unreadable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message",
+          "reason"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "loose_rules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitation": {
+      "type": "string"
+    }
+  }
+}

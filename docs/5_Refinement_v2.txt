@@ -1,0 +1,55 @@
+Repository: update-payload-inspector - Version 2 - 2026-12-24
+
+REFINEMENT
+
+What changed in version two: the record of what building and testing taught.
+
+THE TESTING PLAN
+
+Test-driven development means writing a test, seeing it fail, and then writing the code that makes it pass.
+
+• London School - the checker and the command are tested against pretend storage that records what was asked, which shows for example that an oversized capture is never read.
+
+• Chicago School - real message bytes are built and passed through the real readers, and the report is checked.
+
+• Property tests - random bytes and random schemas never make a reader crash.
+
+• Conformance cases - a folder of example schemas and messages with the exact expected report and exit code.
+
+• Emulator tests - cloud locations are exercised against free storage emulators only.
+
+THE GATES
+
+• gate_default_tests - cargo test passes.
+
+• gate_all_feature_tests - cargo test with all features passes.
+
+• gate_lint - cargo clippy with all targets and all features reports zero warnings.
+
+• gate_comments - every line of Rust has an English Readable Code comment above it with a Purpose clause.
+
+• gate_hostile_input - hostile headers are refused without large memory use.
+
+RISKS
+
+• The audience may be small.
+
+• Real framework messages may carry harmless fields that a user must declare.
+
+• Zip archives written by tools other than NumPy may use extra fields that are reported.
+
+• A rule set with many wildcards is loose, which the report makes visible.
+
+WHAT BUILDING TAUGHT
+
+• The first tests were written before the code and were seen failing against an empty skeleton, in one round for the core and one round for the cloud adapter, and not one test at a time.
+
+• Three property tests that only require no crash passed against the skeleton, so they prove little by themselves.
+
+• Review during coding found that a declared protobuf extra could be repeated without limit, and that the checksum in a zip local header was not compared; a failing test was written for each, and then the code was repaired.
+
+• The tests for archive comments and archive gaps were added after the code and passed at once.
+
+• The published conformance expectations were produced by the program and then read through by eye, so they guard against change and are not independent proof.
+
+• Real archives written by NumPy 2.3.5, stored and compressed, pass when clean, which confirmed the handling of the large size field that NumPy writes.
