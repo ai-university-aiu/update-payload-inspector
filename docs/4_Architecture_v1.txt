@@ -1,0 +1,83 @@
+Repository: update-payload-inspector - Version 1 - 2026-12-24
+
+ARCHITECTURE
+
+THE SHAPE OF THE PROGRAM
+
+The tool is one Rust library with one command-line program, licensed under Apache-2.0.
+
+Bytes flow in one direction: storage gives bytes, a reader turns bytes into one common message record, the checker judges the record against the schema, and the report writer prints the verdict.
+
+Readers never judge, and the checker never reads bytes, so a new container needs only a new reader.
+
+MODULES
+
+• error_model - the failure kinds and their exit codes.
+
+• strict_json - refusal of repeated keys in JSON documents.
+
+• schema_file - loading and validating the schema.
+
+• tensor_message - the common message record and the choice of reader by file name ending.
+
+• safetensors_reader - the safetensors container.
+
+• npy_reader - one NumPy array.
+
+• zip_reader - the zip archive under npz, written here so that hidden bytes can be seen.
+
+• npz_reader - the npz container.
+
+• protobuf_reader - protobuf through the descriptor.
+
+• checker - the rules and the two commands.
+
+• report - JSON and text output.
+
+• storage - local files, and the choice of cloud adapter.
+
+• cloud_storage - object storage, compiled only with the cloud_storage feature.
+
+• command_line - the command words.
+
+WHY A ZIP READER IS WRITTEN HERE
+
+A general zip library skips over bytes it does not need, and skipped bytes are exactly where unwanted content can travel.
+
+The tool's reader accounts for every byte of the file.
+
+THE MESSAGE RECORD
+
+A message record holds the container kind, a list of tensors (name, data type, shape, byte length), and a list of extra items (item name, what it is, byte count).
+
+It holds no tensor values.
+
+DATA SCHEMAS
+
+The folder schemas holds published JSON schemas for the tensor schema, the check report, and the describe report.
+
+PLATFORMS
+
+Captures are files, so the tool runs anywhere a Rust program runs.
+
+The optional cloud_storage feature uses the open source object_store crate for gs://, s3://, and abfss:// locations.
+
+The default build has no network code.
+
+ARCHITECTURE DECISIONS
+
+• decision_no_tensor_values - nothing but sizes is kept, which protects privacy and keeps memory small.
+
+• decision_fail_closed - an unsupported file is a violation and never a skip.
+
+• decision_descriptor_in_schema - the protobuf field numbers are written in the schema, which avoids a compiler step.
+
+• decision_stand_alone - no code is shared with any other tool.
+
+SECURITY
+
+Messages are treated as hostile input.
+
+Every claimed length is compared with the bytes that exist before it is used, arithmetic is checked for overflow, and unpacking stops at the declared limit.
+
+Symbolic links inside a captures directory are reported as unreadable and are not followed.

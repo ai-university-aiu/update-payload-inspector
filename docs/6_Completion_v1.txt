@@ -1,0 +1,17 @@
+Repository: update-payload-inspector - Version 1 - 2026-12-24
+
+COMPLETION
+
+Nothing is built yet.
+
+No code, no tests, and no measurements exist for this tool.
+
+DONE WHEN
+
+• Every Must requirement of the Specification has a passing test.
+
+• Every gate of the Refinement document passes.
+
+• The README, the JSON schemas, the conformance cases, and the paper exist.
+
+• This document records measured numbers and names what was not tested.

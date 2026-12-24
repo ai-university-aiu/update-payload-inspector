@@ -1,0 +1,117 @@
+Repository: update-payload-inspector - Version 1 - 2026-12-24
+
+SPECIFICATION
+
+This document is the Product Requirements Document of update_payload_inspector.
+
+Requirements are named, and Must means version 0.1.0 is not complete without them.
+
+COMMAND LINE CONTRACT
+
+• update_payload_inspector check --schema tensor_schema.json --messages captures_directory
+
+• update_payload_inspector describe --message update.safetensors
+
+The check command also takes --format text or json, and --output for a report location.
+
+The describe command also takes --schema, which is required for protobuf messages, --format, and --maximum-bytes.
+
+EXIT CODES
+
+• 0 means success.
+
+• 1 means at least one violation was found.
+
+• 2 means a configuration or schema error, including wrong command words.
+
+• 3 means an unreadable input or location.
+
+• 4 means an internal error.
+
+When one run has both violations and unreadable messages, the exit code is 3, and the report lists both.
+
+THE SCHEMA FILE
+
+The schema is one JSON object, and an unknown or repeated key is refused.
+
+• schema_version - the number 1.
+
+• maximum_message_bytes - the largest allowed capture file, and also the largest allowed sum of unpacked content; at most 1073741824.
+
+• tensors - a non-empty list; each entry has name, shape, data_type, an optional maximum_bytes, and an optional required flag that is true when absent.
+
+• shape - a list whose items are whole numbers or the text "*", which stands for one direction of any length.
+
+• data_type - one of BOOL, U8, I8, U16, I16, U32, I32, U64, I64, F16, BF16, F32, F64, C64.
+
+• allowed_metadata - optional; a map from a metadata key to the largest number of bytes its value may have.
+
+• protobuf_descriptor - optional; needed only for protobuf messages.
+
+THE PROTOBUF DESCRIPTOR
+
+Protocol Buffers (protobuf) is a binary message format in which each field is known only by a number.
+
+• tensor_field - the field number of the repeated tensor record in the message.
+
+• name_field, data_type_field, shape_field, data_field - the field numbers inside a tensor record.
+
+• data_type_names - a map from the text or number found in the data type field to a schema data type.
+
+• data_encoding - raw, meaning plain numbers, or npy, meaning each data field is a NumPy array file.
+
+• allowed_fields and allowed_tensor_fields - maps from a field number to the largest number of bytes it may have, for extras such as a round number.
+
+REQUIREMENTS
+
+• requirement_read_safetensors, Must - read safetensors messages using header and length arithmetic only.
+
+• requirement_read_npz, Must - read NumPy npz messages, stored or deflate compressed.
+
+• requirement_read_protobuf, Must - read protobuf messages through the descriptor.
+
+• requirement_undeclared_tensor, Must - a tensor whose name is not in the schema is a violation named undeclared_tensor.
+
+• requirement_missing_tensor, Must - an absent required tensor is a violation named missing_tensor.
+
+• requirement_wrong_data_type, Must - a violation named wrong_data_type.
+
+• requirement_wrong_shape, Must - a violation named wrong_shape.
+
+• requirement_oversize, Must - violations named tensor_too_large and message_too_large.
+
+• requirement_non_tensor_content, Must - every other content is a violation named non_tensor_content, including undeclared metadata, extra archive members, arrays of objects, text, or records, bytes not covered by any tensor, comments, extra fields, repeated single fields, and files of an unsupported kind.
+
+• requirement_limits_before_reading, Must - the size of a capture and every size claimed in a header are checked before memory is set aside.
+
+• requirement_loose_rules_listed, Must - the report lists every wildcard direction, every tensor without its own byte limit, and every allowed metadata key or extra field.
+
+• requirement_state_limit, Must - every report says that data hidden inside a legal tensor cannot be detected.
+
+• requirement_corrupt_is_unreadable, Must - a corrupt container is reported as unreadable.
+
+• requirement_nothing_checked_is_not_a_pass, Must - a captures location with no files gives exit code 3.
+
+• requirement_no_payload_echo, Must - reports never contain values from a message, and names are cut at 200 characters.
+
+• requirement_cloud_locations, Should - with the optional cloud_storage build feature, locations may begin with gs://, s3://, or abfss://.
+
+QUALITY REQUIREMENTS
+
+• quality_deterministic - reports are sorted and carry no clock time and no machine paths for messages.
+
+• quality_bounded - at most 100000 messages in a run, 100000 tensors in a message, 1000 violations listed per message, 16777216 bytes of safetensors header, and 1048576 bytes of schema.
+
+• quality_no_network - the default build opens no network connection.
+
+NOT SPECIFIED IN VERSION 0.1.0
+
+Protobuf descriptor files made by the protoc compiler, a web service, libraries for other languages, pickle based formats, and network capture are not part of this version.
+
+QUESTIONS OPEN FOR THE OWNER, WITH THE DEFAULT TAKEN
+
+• Should a declared tensor be required by default? Default: yes, and a partial update sets required to false.
+
+• Should a file of an unsupported kind in the captures location be a violation? Default: yes.
+
+• Should protoc descriptor files be read? Default: not in version 0.1.0; the descriptor is written in the schema.

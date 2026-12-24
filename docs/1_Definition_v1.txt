@@ -1,0 +1,123 @@
+Repository: update-payload-inspector - Version 1 - 2026-12-24
+
+DEFINITION
+
+This document is the Vision Document of update_payload_inspector, written in the Definition phase of the Definition, Specification, Pseudocode, Architecture, Refinement, Completion, and Demonstration (DSPARCD) method.
+
+THE ESSENCE IN ONE SENTENCE
+
+update_payload_inspector reads captured federated training messages and a declared tensor schema, and lists every item in a message that is not a weight update the schema allows.
+
+Federated training means many devices each train a model on their own data and send back only small changes to the model, called weight updates, so raw data never leaves the device.
+
+A tensor is a block of numbers with a name, a shape (the length of each of its directions), and a data type (how each number is stored).
+
+A schema is a written list of what is allowed.
+
+A capture is a saved copy of one message, stored as a file.
+
+THE PROBLEM
+
+The privacy promise of federated training holds only if every message really contains just a weight update.
+
+A misconfigured client could send raw features or an oversized payload, and nobody checks the message contents against the promise.
+
+For example, a phone application could send a weight update plus a hidden table of user rows.
+
+WHO IT IS FOR
+
+• Privacy engineers who must show what leaves a device.
+
+• Mobile and edge developers who build the client that sends the update.
+
+WHAT IT IS
+
+• A small, deterministic command-line program and library written in Rust.
+
+• A checker of saved messages in three containers: safetensors, NumPy npz, and protobuf described by a declaration in the schema.
+
+• A reporter of violations, written as JavaScript Object Notation (JSON) or text.
+
+WHAT IT IS NOT
+
+• It does not run federated training.
+
+• It does not test privacy, and it cannot prove that weights do not leak information about training data.
+
+• It cannot find data hidden inside the numbers of a tensor that has the declared name, shape, and type.
+
+• It does not capture network traffic, and it does not decrypt anything.
+
+• It never runs code from a message, and it never loads Python pickle data.
+
+GUIDING PRINCIPLES
+
+• principle_fail_closed - anything not declared is a violation, and anything not understood is never counted as passed.
+
+• principle_never_echo_payload - reports give names, sizes, and counts, and never the values inside a message.
+
+• principle_check_before_read - sizes are checked before memory is set aside for them.
+
+• principle_same_input_same_answer - the same input gives byte-for-byte the same report.
+
+• principle_state_the_limit - every report says what the tool cannot detect.
+
+• principle_stand_alone - the tool shares no code with any other tool.
+
+SUCCESS MEASURES
+
+• success_measure_planted_items_found - every planted extra item in the shipped example messages is reported.
+
+• success_measure_clean_messages_pass - every clean example message passes.
+
+• success_measure_hostile_sizes_refused - a header claiming a huge size is refused without setting aside that much memory.
+
+PRIOR-ART RECORD
+
+The No-Reinvention Commandment requires a search before building.
+
+The searches and pages below were run again on 2026-12-24, after an earlier record of about eight web searches, one GitHub search, and four pages.
+
+Web searches run:
+
+• federated learning client update validator tensor schema shape dtype size check tool open source
+
+• validate safetensors file against schema expected tensor names shapes dtypes command line linter
+
+• audit federated learning messages ensure only weight updates leave device, detect raw data in payload
+
+• NVFlare filter validate model weights shape keys before aggregation reject unexpected variables DXO
+
+• schema check model checkpoint expected tensors reject unexpected keys extra metadata continuous integration tool federated client payload
+
+• Flower message validation ArrayRecord shape dtype mismatch strategy validate client replies built-in check
+
+Pages opened:
+
+• https://docs.rs/crate/ipfrs-tensorlogic/latest/source/src/gradient.rs - the page lists file names only and describes no validation, so its abilities are UNVERIFIED.
+
+• https://github.com/stef41/ckpt - Apache-2.0; its validate command checks file integrity, and the page describes no declared schema; the date of the last change was not shown.
+
+• https://pypi.org/project/ckptkit/ - Apache-2.0, version 0.3.0 released 2026-04-10; integrity checks only, no declared schema.
+
+• https://github.com/tetsuo-ai/modelvet - MIT License; checks that a safetensors or GGUF file is structurally safe to load; the page describes no list of allowed names, shapes, or types.
+
+• https://docs.rs/crate/flodl-hf/0.5.3/source/src/safetensors_io.rs - a library function that compares names and shapes when loading a model; no data type check, no size limit, no extra metadata check, no command line.
+
+• https://nvflare.readthedocs.io/en/main/_modules/nvflare/app_opt/pt/utils.html - the NVIDIA FLARE framework checks keys and shapes while loading weights and only warns about unexpected keys; no data type or size check and no command line; its server-side checker was not on the page and is UNVERIFIED.
+
+• https://arxiv.org/html/2606.16891 - a survey of federated message kinds that offers no validator.
+
+Search summaries only, UNVERIFIED: Flower requires identical keys across replies; Megatron-Core checks for missing or unexpected keys in its own checkpoints.
+
+Verdict: PARTIAL.
+
+The gap in one exact sentence: no existing free tool found checks captured federated update messages, as files, against a declared schema of tensor names, shapes, data types, and byte limits, and reports every extra item that is not a declared tensor.
+
+The tool is limited to that gap.
+
+Confidence is medium, because the area is narrow and a project the searches missed is possible.
+
+NAMES
+
+The repository is update-payload-inspector, and the program is update_payload_inspector.

@@ -1,0 +1,39 @@
+Repository: update-payload-inspector - Version 1 - 2026-12-24
+
+REFINEMENT
+
+THE TESTING PLAN
+
+Test-driven development means writing a test, seeing it fail, and then writing the code that makes it pass.
+
+• London School - the checker and the command are tested against pretend storage that records what was asked, which shows for example that an oversized capture is never read.
+
+• Chicago School - real message bytes are built and passed through the real readers, and the report is checked.
+
+• Property tests - random bytes and random schemas never make a reader crash.
+
+• Conformance cases - a folder of example schemas and messages with the exact expected report and exit code.
+
+• Emulator tests - cloud locations are exercised against free storage emulators only.
+
+THE GATES
+
+• gate_default_tests - cargo test passes.
+
+• gate_all_feature_tests - cargo test with all features passes.
+
+• gate_lint - cargo clippy with all targets and all features reports zero warnings.
+
+• gate_comments - every line of Rust has an English Readable Code comment above it with a Purpose clause.
+
+• gate_hostile_input - hostile headers are refused without large memory use.
+
+RISKS
+
+• The audience may be small.
+
+• Real framework messages may carry harmless fields that a user must declare.
+
+• Zip archives written by tools other than NumPy may use extra fields that are reported.
+
+• A rule set with many wildcards is loose, which the report makes visible.

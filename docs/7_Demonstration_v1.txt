@@ -1,0 +1,27 @@
+Repository: update-payload-inspector - Version 1 - 2026-12-24
+
+DEMONSTRATION
+
+This is the plan for showing the tool, and none of it has been run yet.
+
+STEP SHOW_THE_PROMISE
+
+Write a schema that declares two tensors of a small model.
+
+Run check on a folder holding one clean update, and show exit code 0.
+
+STEP SHOW_THE_HIDDEN_TABLE
+
+Add a message that carries the weight update plus a tensor named user_rows, and show the undeclared_tensor violation and exit code 1.
+
+STEP SHOW_THE_HIDDEN_BYTES
+
+Append bytes after the last tensor of a safetensors file, and show the non_tensor_content violation.
+
+STEP SHOW_THE_HOSTILE_HEADER
+
+Offer a file whose header claims an enormous length, and show that it is reported as unreadable.
+
+STEP SHOW_THE_LIMIT
+
+Show the sentence in the report which says that data hidden inside a legal tensor cannot be detected.
