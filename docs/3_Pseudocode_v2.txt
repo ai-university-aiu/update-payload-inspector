@@ -1,0 +1,233 @@
+Repository: update-payload-inspector - Version 2 - 2026-12-24
+
+PSEUDOCODE
+
+This document gives the algorithm of every command in English Readable Code (ERC), which expresses logic as structured English sentences that can be translated mechanically into code.
+
+It is a stand-alone specification, so it carries no Purpose clauses.
+
+What changed in version two: the rules for repeated declared extras, header whitespace, and zip checksum agreement were added at the end.
+
+THE CHECK COMMAND
+
+Define a function called checker_run_check with parameters schema_location and messages_location that performs the following operations:
+
+Call the function schema_file_load with parameter schema_location and store the result in schema, and if it fails, then return exit code two or three to the calling function.
+
+Call the function storage_list with parameter messages_location and store the result in message_names.
+
+If message_names is empty, then return exit code three to the calling function.
+
+Sort message_names.
+
+For each name in message_names, perform the following operations:
+
+Call the function storage_size with parameter name and store the result in object_size.
+
+If object_size is greater than maximum_message_bytes in schema, then add a message_too_large violation and skip to the next iteration of the loop.
+
+Call the function storage_read with parameters name and maximum_message_bytes and store the result in file_bytes.
+
+Call the function tensor_message_read with parameters name, file_bytes, and schema and store the result in message.
+
+If message is unreadable, then add name and the reason to the unreadable list and skip to the next iteration of the loop.
+
+Call the function checker_check_message with parameters name, message, and schema and add the result to violations.
+
+End the loop.
+
+Call the function report_build with parameters violations, unreadable, and schema and store the result in report.
+
+Write report to the chosen output.
+
+If unreadable is not empty, then return exit code three to the calling function.
+
+If violations is not empty, then return exit code one to the calling function.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+
+JUDGING ONE MESSAGE
+
+Define a function called checker_check_message with parameters name, message, and schema that performs the following operations:
+
+Create a list variable called found with initial value empty list.
+
+For each extra_item in message, add a non_tensor_content violation to found.
+
+For each tensor in message, perform the following operations:
+
+If no declared tensor has the name of tensor, then add an undeclared_tensor violation and skip to the next iteration of the loop.
+
+If the data type of tensor differs from the declared data type, then add a wrong_data_type violation.
+
+If the shape of tensor does not match the declared shape, where a wildcard matches any one length, then add a wrong_shape violation.
+
+If the byte length of tensor is greater than the declared maximum_bytes, then add a tensor_too_large violation.
+
+End the loop.
+
+For each declared tensor that is required and absent from message, add a missing_tensor violation.
+
+Return found to the calling function.
+
+End the function definition.
+
+READING SAFETENSORS
+
+Define a function called safetensors_reader_read with parameter file_bytes that performs the following operations:
+
+If the length of file_bytes is less than eight, then return unreadable to the calling function.
+
+Set header_length to the little endian number in the first eight bytes.
+
+If header_length is greater than the header limit or greater than the number of bytes that follow, then return unreadable to the calling function.
+
+Parse the header as JSON, refusing repeated keys, and if it fails, then return unreadable to the calling function.
+
+If the space padding at the end of the header holds anything other than spaces, then return unreadable to the calling function.
+
+For each entry in the header, perform the following operations:
+
+If the key is the metadata key, then record each metadata key with the length of its value and skip to the next iteration of the loop.
+
+If the entry has keys other than dtype, shape, and data_offsets, then record an extra item for each of them.
+
+If the offsets are reversed or pass the end of the data, or the byte length differs from the element count times the element size, then return unreadable to the calling function.
+
+Record the tensor.
+
+End the loop.
+
+Sort the tensors by starting offset.
+
+If two tensors overlap, then return unreadable to the calling function.
+
+For every range of data bytes that no tensor covers, record an extra item.
+
+Return the message to the calling function.
+
+End the function definition.
+
+READING AN NPY ARRAY
+
+Define a function called npy_reader_read with parameter array_bytes that performs the following operations:
+
+Check the magic bytes and the version, and if either is wrong, then return unreadable to the calling function.
+
+Read the header length, and if it passes the end of the bytes, then return unreadable to the calling function.
+
+Parse the header as exactly the three keys descr, fortran_order, and shape followed only by padding.
+
+If descr describes objects, text, records, dates, or any kind that is not a schema data type, then return a non tensor item to the calling function.
+
+Multiply the lengths in shape by the element size, refusing overflow.
+
+If fewer data bytes remain than that product, then return unreadable to the calling function.
+
+If more data bytes remain, then record an extra item for the surplus.
+
+Return the tensor to the calling function.
+
+End the function definition.
+
+READING AN NPZ ARCHIVE
+
+Define a function called npz_reader_read with parameters file_bytes and unpacked_limit that performs the following operations:
+
+Call the function zip_reader_read with parameters file_bytes and unpacked_limit and store the result in archive.
+
+For each member in archive, perform the following operations:
+
+If the member name does not end with .npy, then record an extra item and skip to the next iteration of the loop.
+
+Call the function npy_reader_read with parameter the unpacked member bytes, and record the tensor or extra items under the member name without its ending.
+
+End the loop.
+
+Record an extra item for every comment, unknown extra field, and uncovered byte range in archive.
+
+Return the message to the calling function.
+
+End the function definition.
+
+Define a function called zip_reader_read with parameters file_bytes and unpacked_limit that performs the following operations:
+
+Find the end of central directory record from the end of the file, and if none exists, then return unreadable to the calling function.
+
+Read each central directory entry, refusing encryption, repeated names, and methods other than stored and deflate.
+
+Add the claimed unpacked sizes, and if the sum is greater than unpacked_limit, then return too large to the calling function before unpacking anything.
+
+For each entry, read its local header, and if the local name or method or sizes disagree with the central entry, then return unreadable to the calling function.
+
+Unpack each member with a hard stop at its claimed size, check its cyclic redundancy check, and record compressed bytes that unpacking did not use.
+
+Mark every byte range that a header, member, or directory uses, and record the rest as uncovered.
+
+Return the archive to the calling function.
+
+End the function definition.
+
+READING PROTOBUF
+
+Define a function called protobuf_reader_read with parameters file_bytes and descriptor that performs the following operations:
+
+For each field in the message, perform the following operations:
+
+If the field number is tensor_field, then call the function protobuf_reader_read_tensor with parameters the field bytes and descriptor and record the tensor.
+
+Else if the field number is allowed and within its byte limit, then count it as allowed.
+
+Otherwise, record an extra item.
+
+End the loop.
+
+If any field passes the end of the bytes, then return unreadable to the calling function.
+
+Return the message to the calling function.
+
+End the function definition.
+
+Define a function called protobuf_reader_read_tensor with parameters record_bytes and descriptor that performs the following operations:
+
+Read the name, data type, shape, and data fields, and record an extra item for every unknown field and every repeat of a single field.
+
+If data_encoding is npy, then call the function npy_reader_read with parameter data and require its data type and shape to equal the outer ones, recording an extra item otherwise.
+
+Otherwise, if the data length differs from the element count times the element size, then record an extra item.
+
+Return the tensor to the calling function.
+
+End the function definition.
+
+THE DESCRIBE COMMAND
+
+Define a function called checker_run_describe with parameters message_location and settings that performs the following operations:
+
+If the size of the message is greater than the maximum bytes in settings, then return exit code three to the calling function.
+
+Read the message with the function tensor_message_read, and if it is unreadable, then return exit code three to the calling function.
+
+Write the container kind, each tensor with its data type, shape, and byte length, and each extra item.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+
+RULES ADDED IN VERSION TWO
+
+Define a function called protobuf_reader_note_extra with parameters field_number, seen_numbers, and record that performs the following operations:
+
+If field_number is a declared extra and field_number is not in seen_numbers, then add field_number to seen_numbers and record it as declared metadata.
+
+Otherwise, if field_number is in seen_numbers, then record an extra item named repeated_field.
+
+End the function definition.
+
+In the function safetensors_reader_read, if the header holds more than seven padding spaces, then record an extra item.
+
+In the function safetensors_reader_read, if the header holds whitespace outside quoted text and before the padding, then record an extra item.
+
+In the function zip_reader_read, if the checksum in a local header differs from the checksum in the central directory, then return unreadable to the calling function.

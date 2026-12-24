@@ -1,0 +1,79 @@
+Repository: update-payload-inspector - Version 2 - 2026-12-24
+
+COMPLETION
+
+Version 0.1.0 is built.
+
+WHAT IS BUILT
+
+• The commands check and describe, with the exit codes 0, 1, 2, 3, and 4.
+
+• Readers for safetensors, NumPy npz, and protobuf through a descriptor written in the schema.
+
+• JSON and text reports, three JSON schemas, and 14 conformance cases.
+
+• Optional cloud storage for gs://, s3://, and abfss:// locations behind the cargo feature cloud_storage.
+
+MEASURED ON ONE LINUX MACHINE
+
+• cargo test, default features: 50 tests passed and 0 failed.
+
+• cargo test with all features and EMULATOR_TESTS=1: 54 tests passed and 0 failed, of which 3 run against storage emulators.
+
+• cargo clippy with all targets and all features: 0 warnings.
+
+• Comment coverage, checked by a small script that requires a comment with a Purpose clause above every line of Rust: 0 lines missing.
+
+• Size: 1722 lines in the source folder and 728 lines in the test folder, comments included.
+
+• Release program file, default features: 1570736 bytes.
+
+• One message of ten tensors, about 42 million bytes, stored npz: 0.06 to 0.07 seconds in three runs; the compressed form, about 38 million bytes: 0.24 to 0.26 seconds.
+
+EMULATOR COVERAGE
+
+• Amazon form against moto: reading, listing, and writing a report passed.
+
+• Azure form against Azurite: reading, listing, and writing a report passed, through the blob interface only.
+
+• Google form against fake-gcs-server: reading and listing passed; writing was not tried, because that emulator is known to refuse the upload.
+
+• The Google storage testbench was not used.
+
+NOT TESTED
+
+• No real cloud was used, and real Google writes are untested.
+
+• macOS and Windows are untested.
+
+• No protobuf message written by a real protobuf library or by a federated framework was tested; the test messages were built byte by byte.
+
+• No safetensors file written by the safetensors library was tested; the test files follow the published layout.
+
+• The path that gives exit code 4 has no test.
+
+NOT BUILT
+
+• Protobuf descriptor files made by the protoc compiler, a web service, libraries for other languages, and software bill of materials.
+
+KNOWN LIMITS
+
+• Data hidden inside the numbers of a legal tensor cannot be detected.
+
+• A few bytes of zip header fields, such as modification times and attributes, are not inspected.
+
+• Names of tensors and metadata keys are shown in reports, cut at 200 characters, so a name that itself carries data appears in the report.
+
+• The order of entries in a message is not judged.
+
+• Streamed zip archives are reported as unreadable.
+
+• Prior art was checked on 2026-12-24 and must be checked again before any release.
+
+OPEN QUESTIONS FOR THE OWNER, WITH THE DEFAULT TAKEN
+
+• A declared tensor is required unless the schema says otherwise.
+
+• A file of an unsupported kind is a violation.
+
+• Protoc descriptor files are not read in version 0.1.0.

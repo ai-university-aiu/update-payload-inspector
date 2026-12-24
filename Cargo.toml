@@ -1,0 +1,32 @@
+[package]
+name = "update_payload_inspector"
+version = "0.1.0"
+edition = "2024"
+description = "Checks captured federated training messages against a declared tensor schema and lists everything that is not an allowed weight update."
+license = "Apache-2.0"
+repository = "https://github.com/ai-university-aiu/update-payload-inspector"
+
+[lib]
+name = "update_payload_inspector"
+path = "src/lib.rs"
+
+[[bin]]
+name = "update_payload_inspector"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+crc32fast = "1.5.6"
+flate2 = "1.1.11"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+object_store = { version = "0.13", default-features = false, features = ["aws", "gcp", "azure"], optional = true }
+tokio = { version = "1.55.0", features = ["rt"], optional = true }
+futures = { version = "0.3.34", default-features = false, features = ["std"], optional = true }
+
+[dev-dependencies]
+jsonschema = { version = "0.67.0", default-features = false }
+proptest = "1.12.0"
+
+[features]
+cloud_storage = ["dep:object_store", "dep:tokio", "dep:futures"]

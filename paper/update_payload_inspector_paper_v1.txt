@@ -1,0 +1,105 @@
+Update Payload Inspector: Checking That a Federated Training Message Carries Only the Declared Weight Update
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison/)
+
+ABSTRACT
+
+Federated training means that many devices each train a model on their own data and send back only small changes to the model, called weight updates.
+
+The privacy promise of this arrangement depends on each message holding nothing but the update.
+
+This paper presents update_payload_inspector, a small open source tool that reads saved messages and a declared list of allowed tensors, and reports everything else.
+
+A tensor is a named block of numbers with a shape and a data type.
+
+The tool was tested with constructed messages on one Linux machine, and it has not been tested with a deployed federated system.
+
+THE PROBLEM
+
+A client program with a configuration mistake could send raw input values, a table of user records, or far more data than an update needs.
+
+For example, a telephone application could send a correct weight update and, beside it, a hidden table of user rows.
+
+A server that only reads the tensors it expects may never notice the rest.
+
+RELATED WORK
+
+The searches run for this tool on 2026-12-24 found checks that cover parts of the problem.
+
+The NVIDIA FLARE framework compares tensor names and shapes while loading weights, and the page read showed it warning about unexpected names without rejecting them.
+
+The flodl-hf library compares names and shapes when loading a model.
+
+The tools modelvet and ckptkit check that a model file is well formed, and the pages read showed no list of allowed tensors.
+
+The searches found no free tool that judges saved messages against a declared schema and reports every other item.
+
+The search was limited, and a tool that it missed may exist.
+
+HOW THE TOOL WORKS
+
+The user writes a schema in JavaScript Object Notation (JSON) that names each allowed tensor, its shape, its data type, and its byte limits.
+
+A star in a shape stands for one direction of any length.
+
+A reader for each container turns bytes into one common record of names, types, shapes, sizes, and extra items, and keeps no tensor values.
+
+Three containers are read: safetensors, the npz archive of the NumPy library, and Protocol Buffers messages whose field numbers the schema declares.
+
+A separate checker judges the record.
+
+The guiding rule is to fail closed: what was not declared is a violation, and what could not be read is never counted as passed.
+
+ACCOUNTING FOR BYTES
+
+Reading only the expected parts of a file leaves room for content in the parts that are skipped.
+
+The tool therefore accounts for the places where such content could travel.
+
+In safetensors files these are data bytes that no tensor covers, extra header keys, undeclared metadata, and unusual header whitespace.
+
+In npz archives these are extra members, comments, extra fields, gaps between records, unused compressed bytes, and surplus array data.
+
+The tool has its own zip reader for this reason.
+
+In protobuf messages these are unknown fields, repeated single fields, repeated declared extras, numbers written longer than needed, and data longer than the shape calls for.
+
+Sizes claimed in headers are compared with the limit or with the bytes that exist before they are used.
+
+WHAT WAS MEASURED
+
+The default test run has 50 tests, and the run with all features and storage emulators has 54; all passed.
+
+The repository holds 14 conformance cases with exact expected reports; the expectations were produced by the program and then read through, so they guard against change rather than prove correctness.
+
+Archives written by NumPy 2.3.5, stored and compressed, passed when clean, and arrays of records and of objects were reported.
+
+One message of ten tensors and about 42 million bytes was checked in 0.06 to 0.07 seconds as a stored npz file, and in 0.24 to 0.26 seconds in compressed form, in three runs each on one machine.
+
+The cloud address forms were tested only against free emulators, and writing in the Google form was not tried.
+
+No protobuf message from a real protobuf library, and no safetensors file from the safetensors library, was tested.
+
+WHAT THE TOOL DOES NOT DO
+
+The tool cannot detect data hidden inside the numbers of a tensor that has a declared name, shape, and data type.
+
+It does not show that weight updates leak no information about training data, which is a separate and statistical question.
+
+It does not capture or decrypt network traffic, and it does not run federated training.
+
+A few bytes of zip header fields, such as modification times, are not inspected.
+
+Names are shown in reports, cut at 200 characters.
+
+CONCLUSION
+
+The tool turns one part of a privacy promise, that a message carries only the declared update, into a check that can be repeated and read.
+
+It should be used beside, and never instead of, methods that address what the updates themselves reveal.
+
+AVAILABILITY
+
+The source code is available under the Apache-2.0 license at https://github.com/ai-university-aiu/update-payload-inspector.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).
